@@ -3,9 +3,13 @@ import random
 
 import pygame
 
-GRID_SIZE = 20   # размер одной клетки
-WIDTH = 640      # ширина окна (32 клетки по 20 пикселей)
-HEIGHT = 480     # высота окна (24 клетки)
+GRID_SIZE = 20       # размер одной клетки
+SCREEN_WIDTH = 640   # ширина окна (32 клетки по 20 пикселей)
+SCREEN_HEIGHT = 480  # высота окна (24 клетки)
+
+# сколько клеток вмещается по ширине и высоте
+GRID_WIDTH = SCREEN_WIDTH // GRID_SIZE
+GRID_HEIGHT = SCREEN_HEIGHT // GRID_SIZE
 
 # цвета
 BOARD_BACKGROUND_COLOR = (0, 0, 0)  # цвет поля (черный)
@@ -16,7 +20,10 @@ DOWN = (0, 1)
 LEFT = (-1, 0)
 RIGHT = (1, 0)
 
-SCREEN, CLOCK = None, None
+# создаем окно и часы прямо здесь, на уровне модуля
+pygame.init()
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+clock = pygame.time.Clock()
 
 
 class GameObject:
@@ -24,7 +31,9 @@ class GameObject:
 
     def __init__(self, position=None, body_color=None):
         # если позицию не передали, ставим объект в центр окна
-        self.position = position or (WIDTH // 2, HEIGHT // 2)
+        self.position = position or (
+            SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2
+        )
         self.body_color = body_color
 
     def draw(self):
@@ -43,8 +52,8 @@ class Apple(GameObject):
         """Яблоко появляется в случайном месте"""
         while True:
             new_position = (
-                random.randint(0, WIDTH // GRID_SIZE - 1) * GRID_SIZE,
-                random.randint(0, HEIGHT // GRID_SIZE - 1) * GRID_SIZE,
+                random.randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                random.randint(0, GRID_HEIGHT - 1) * GRID_SIZE,
             )
             # проверяем чтобы яблоко не появилось на змейке
             if new_position not in (snake_positions or []):
@@ -58,7 +67,7 @@ class Apple(GameObject):
         center_y = self.position[1] + GRID_SIZE // 2
         radius = GRID_SIZE // 2
         pygame.draw.circle(
-            SCREEN, self.body_color, (center_x, center_y), radius
+            screen, self.body_color, (center_x, center_y), radius
         )
 
 
@@ -94,10 +103,11 @@ class Snake(GameObject):
         head_x, head_y = self.get_head_position()
         dx, dy = self.direction
 
-        # % WIDTH и % HEIGHT чтобы змейка выезжала на другую сторону поля
+        # % SCREEN_WIDTH и % SCREEN_HEIGHT чтобы змейка выезжала
+        # на другую сторону поля
         new_head = (
-            (head_x + dx * GRID_SIZE) % WIDTH,
-            (head_y + dy * GRID_SIZE) % HEIGHT,
+            (head_x + dx * GRID_SIZE) % SCREEN_WIDTH,
+            (head_y + dy * GRID_SIZE) % SCREEN_HEIGHT,
         )
 
         # голову в начало списка
@@ -111,7 +121,9 @@ class Snake(GameObject):
     def reset(self):
         """Если змейка съела саму себя, то игра начинается заново"""
         self.length = 1
-        self.positions = [(WIDTH // 2, HEIGHT // 2)]
+        self.positions = [
+            (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
+        ]
         self.direction = random.choice([UP, DOWN, LEFT, RIGHT])
         self.next_direction = None
         self.last = None
@@ -122,15 +134,15 @@ class Snake(GameObject):
             rect = pygame.Rect(position, (GRID_SIZE, GRID_SIZE))
 
             # заливаем клетку зеленым
-            pygame.draw.rect(SCREEN, self.body_color, rect)
+            pygame.draw.rect(screen, self.body_color, rect)
 
             # рисуем рамку вокруг клетки
-            pygame.draw.rect(SCREEN, (0, 100, 0), rect, 1)
+            pygame.draw.rect(screen, (0, 100, 0), rect, 1)
 
         # стираем клетку где был хвост (закрашиваем черным)
         if self.last:
             last_rect = pygame.Rect(self.last, (GRID_SIZE, GRID_SIZE))
-            pygame.draw.rect(SCREEN, BOARD_BACKGROUND_COLOR, last_rect)
+            pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
 
 
 def handle_keys(snake):
@@ -153,15 +165,6 @@ def handle_keys(snake):
 
 def main():
     """Основной цикл игры"""
-    global SCREEN, CLOCK
-
-    pygame.init()
-    SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
-    CLOCK = pygame.time.Clock()
-    pygame.display.set_caption('Змейка')
-
-    SCREEN.fill(BOARD_BACKGROUND_COLOR)
-
     snake = Snake()
     apple = Apple()
     # передаем занятые клетки чтобы яблоко не появилось на змейке
@@ -182,14 +185,14 @@ def main():
         # если змейка врезалась сама в себя, начинаем заново
         if snake.get_head_position() in snake.positions[1:]:
             snake.reset()
-            SCREEN.fill(BOARD_BACKGROUND_COLOR)
+            screen.fill(BOARD_BACKGROUND_COLOR)
 
         snake.draw()
         apple.draw()
 
         pygame.display.update()
-        # скорость игры, 10 кадров в секунду
-        CLOCK.tick(10)
+        # скорость игры, 20 кадров в секунду
+        clock.tick(20)
 
 
 if __name__ == '__main__':
